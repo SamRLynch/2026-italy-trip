@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rome Family Trip — April 16–18</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root {
+    --ink: #1a1208;
+    --rust: #C4451A;
+    --gold: #B8860B;
+    --cream: #FAF6EF;
+    --parchment: #F2EAD8;
+    --stone: #8B7355;
+    --warm-gray: #6B6155;
+    --light-stone: #E8DFD0;
+    --animal-green: #2E7D32;
+    --food-red: #8B1A1A;
+    --run-blue: #1565C0;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--cream); color:var(--ink); font-size:14px; line-height:1.6; }
+
+  .page { max-width:920px; margin:0 auto; padding:48px 32px; }
+
+  /* HEADER */
+  .trip-header { text-align:center; padding:40px 0 32px; border-bottom:3px solid var(--rust); margin-bottom:40px; }
+  .trip-header::before { content:'✦  ROMA  ✦'; font-family:'DM Mono',monospace; font-size:11px; letter-spacing:6px; color:var(--stone); display:block; margin-bottom:14px; }
+  .trip-title { font-family:'Playfair Display',serif; font-size:58px; font-weight:900; line-height:1; color:var(--ink); }
+  .trip-title span { color:var(--rust); }
+  .trip-subtitle { font-size:14px; color:var(--warm-gray); margin-top:12px; letter-spacing:1px; }
+  .trip-meta { display:flex; justify-content:center; gap:16px; flex-wrap:wrap; margin-top:20px; }
+  .meta-pill { background:var(--parchment); border:1px solid var(--light-stone); padding:5px 14px; border-radius:20px; font-size:12px; color:var(--warm-gray); font-family:'DM Mono',monospace; }
+
+  /* LEGEND */
+  .legend { display:flex; gap:20px; flex-wrap:wrap; justify-content:center; margin-bottom:40px; padding:14px 20px; background:var(--parchment); border-radius:8px; border:1px solid var(--light-stone); }
+  .legend-item { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--warm-gray); }
+  .leg-dot { width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:white; flex-shrink:0; font-family:'DM Mono',monospace; }
+
+  /* DAY */
+  .day-section { margin-bottom:60px; }
+  .day-label { font-family:'DM Mono',monospace; font-size:11px; letter-spacing:4px; color:var(--stone); text-transform:uppercase; }
+  .day-title { font-family:'Playfair Display',serif; font-size:34px; font-weight:700; color:var(--ink); margin-bottom:4px; }
+  .day-subtitle { font-size:13px; color:var(--warm-gray); margin-bottom:20px; font-style:italic; }
+
+  /* MAP */
+  .map-wrap { border-radius:12px; overflow:hidden; border:2px solid var(--light-stone); margin-bottom:28px; }
+  .map-bar { background:var(--ink); color:var(--cream); padding:9px 16px; font-family:'DM Mono',monospace; font-size:11px; letter-spacing:2px; display:flex; justify-content:space-between; }
+  .map-bar span { color:var(--stone); font-size:10px; }
+  .map-frame { height:400px; width:100%; }
+
+  /* STOPS */
+  .stops-list { display:flex; flex-direction:column; gap:0; margin-bottom:24px; }
+  .stop-item { display:grid; grid-template-columns:32px 1fr; gap:12px; align-items:flex-start; padding:14px 0; border-bottom:1px solid var(--light-stone); }
+  .stop-item:last-child { border-bottom:none; }
+  .stop-num { width:28px; height:28px; border-radius:50%; background:var(--rust); color:white; font-weight:700; font-size:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:2px; font-family:'DM Mono',monospace; }
+  .stop-num.hotel { background:var(--ink); }
+  .stop-num.food  { background:var(--food-red); }
+  .stop-num.opt   { background:#999; }
+  .stop-num.run   { background:var(--run-blue); }
+  .stop-head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
+  .stop-time { font-family:'DM Mono',monospace; font-size:11px; color:var(--stone); background:var(--parchment); padding:2px 7px; border-radius:4px; white-space:nowrap; }
+  .stop-name { font-weight:600; font-size:15px; color:var(--ink); }
+  .stag { font-size:10px; padding:2px 8px; border-radius:4px; font-family:'DM Mono',monospace; }
+  .stag.free  { background:#E8F5E9; color:var(--animal-green); }
+  .stag.paid  { background:#FFF3E0; color:#E65100; }
+  .stag.food  { background:#FDECEA; color:var(--food-red); }
+  .stop-desc { font-size:13px; color:var(--warm-gray); line-height:1.5; }
+  .detail { font-size:12px; color:var(--warm-gray); padding:2px 0; display:flex; gap:6px; }
+  .detail::before { content:'—'; color:var(--light-stone); flex-shrink:0; }
+  .animal-tag { display:inline-flex; align-items:center; gap:4px; background:#E8F5E9; border:1px solid #A5D6A7; border-radius:4px; padding:2px 8px; font-size:11px; color:var(--animal-green); font-weight:500; margin:3px 3px 0 0; }
+  .food-rec { display:flex; align-items:flex-start; gap:8px; background:#FFF8F6; border-left:3px solid var(--rust); padding:8px 12px; border-radius:0 6px 6px 0; margin-top:8px; font-size:12px; }
+  .food-rec-name { font-weight:600; color:var(--ink); }
+  .food-rec-addr { color:var(--warm-gray); font-size:11px; }
+  .tip-box { background:var(--parchment); border-left:3px solid var(--gold); padding:8px 14px; border-radius:0 6px 6px 0; font-size:12px; color:var(--warm-gray); font-style:italic; margin:8px 0; }
+
+  /* Run section */
+  .run-box { background:#EBF3FB; border:1px solid #BBDEFB; border-radius:10px; padding:20px 24px; margin-bottom:28px; }
+  .run-box h3 { font-family:'Playfair Display',serif; font-size:18px; color:var(--run-blue); margin-bottom:12px; }
+  .run-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; font-size:12px; color:var(--warm-gray); margin-top:14px; }
+  .run-label { font-weight:600; margin-bottom:4px; }
+
+  /* Sorrento */
+  .sorrento { background:var(--parchment); border:2px solid var(--light-stone); border-radius:12px; padding:28px 32px; margin-bottom:48px; }
+  .sorrento-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:16px; }
+
+  /* Food ref */
+  .food-ref { display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; margin-bottom:48px; }
+  .food-col-title { font-weight:700; color:var(--rust); font-size:13px; border-bottom:2px solid var(--rust); padding-bottom:4px; margin-bottom:10px; }
+  .food-entry-name { font-size:12px; color:var(--ink); font-weight:600; }
+  .food-entry-addr { font-size:11px; color:var(--warm-gray); margin-bottom:8px; }
+
+  .section-hr { text-align:center; margin:16px 0 28px; color:var(--stone); font-size:12px; letter-spacing:4px; font-family:'DM Mono',monospace; }
+  .section-hr::before, .section-hr::after { content:' ─── '; }
+
+  footer { text-align:center; padding:24px 0; border-top:1px solid var(--light-stone); color:var(--stone); font-size:11px; font-family:'DM Mono',monospace; letter-spacing:2px; }
+
+  /* Custom marker styles injected via JS */
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- HEADER -->
+<div class="trip-header">
+  <div class="trip-title">April in <span>Rome</span></div>
+  <div class="trip-subtitle">APRIL 16–18  ·  RELAIS DONNA LUCREZIA  ·  ON TO NAPLES SATURDAY</div>
+  <div class="trip-meta">
+    <span class="meta-pill">👨‍👩‍👦‍👦 Sam + spouse + boys 5 & 3</span>
+    <span class="meta-pill">🏨 Via Emilia 88, Rome</span>
+    <span class="meta-pill">🚂 Naples train Saturday AM</span>
+  </div>
+</div>
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="legend-item"><div class="leg-dot" style="background:var(--ink)">H</div> Hotel</div>
+  <div class="legend-item"><div class="leg-dot" style="background:var(--rust)">1</div> Sightseeing</div>
+  <div class="legend-item"><div class="leg-dot" style="background:var(--food-red)">F</div> Food / Gelato</div>
+  <div class="legend-item"><div class="leg-dot" style="background:var(--animal-green)">🐾</div> Animal spot</div>
+  <div class="legend-item"><div class="leg-dot" style="background:var(--run-blue)">R</div> Running route</div>
+</div>
+
+
+<!-- ═══════════════════════ THURSDAY ═══════════════════════ -->
+<div class="day-section">
+  <div class="day-label">Day One · Thursday April 16</div>
+  <div class="day-title">Arrival Afternoon</div>
+  <p class="day-subtitle">Arriving midday — tired from travel. Keep it easy, stay close to the hotel.</p>
+
+  <div class="map-wrap">
+    <div class="map-bar">THURSDAY — SPANISH STEPS & TREVI FOUNTAIN <span>~1.5 mile walk from hotel</span></div>
+    <div id="map-thu" class="map-frame"></div>
+  </div>
+
+  <div class="stops-list">
+    <div class="stop-item">
+      <div class="stop-num hotel">H</div>
+      <div>
+        <div class="stop-head"><span class="stop-time">~1:00 PM</span><span class="stop-name">Check in — Relais Donna Lucrezia</span></div>
+        <div class="stop-desc">Via Emilia 88. All-day pastries, coffee, and wine on an honor system. Great for arriving tired kids.</div>
+      </div>
+    </div>
+    <div class="stop-item">
+      <div class="stop-num">1</div>
+      <div>
+        <div class="stop-head"><span class="stop-time">~2:30 PM</span><span class="stop-name">Spanish Steps</span><span class="stag free">FREE</span></div>
+        <div class="stop-desc">10-min walk downhill. 135 steps to climb — natural playground for the boys. April means azaleas blooming at the top.</div>
+        <div class="animal-tag">Barcaccia Fountain at the base — decorative fish and dolphins to spot</div>
+      </div>
+    </div>
+    <div class="stop-item">
+      <div class="stop-num">2</div>
+      <div>
+        <div class="stop-head"><span class="stop-time">~3:30 PM</span><span class="stop-name">Trevi Fountain</span><span class="stag free">FREE</span><span class="stag paid">€2 lower platform</span></div>
+        <div class="stop-desc">Bring 1-cent coins for the boys to toss. The coin tradition is genuinely magical for small kids.</div>
+        <div class="animal-tag">Giant seahorses pulling Neptune's chariot</div>
+        <div class="animal-tag">Tritons and sea creatures covering the entire base</div>
+        <div class="food-rec"><span style="font-size:14px">🍦</span><div><div class="food-rec-name">F1 · Gelateria Valentino — best lemon gelato, 2 min walk</div><div class="food-rec-addr">Via del Lavatore 96 · or Gelato in Trevi, Via S. Vincenzo 31</div></div></div>
+      </div>
+    </div>
+    <div class="stop-item">
+      <div class="stop-num food">F2</div>
+      <div>
+        <div class="stop-head"><span class="stop-time">~5:30 PM</span><span class="stop-name">Early Dinner</span><span class="stag food">BOOK AHEAD</span></div>
+        <div class="food-rec"><span style="font-size:14px">🍽️</span><div><div class="food-rec-name">Trattoria Della Stampa — best carbonara, cozy trattoria</div><div class="food-rec-addr">Via dei Maroniti 32 · or Pane e Salame (casual), Via S. Maria in Via 19</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════ FRIDAY ═══════════════════════ -->
+<div class="day-section">
+  <div class="day-label">Day Two · Friday April 17</div>
+  <div class="day-title">The Full Day</div>
+  <p class="day-subtitle">Early run for Sam, then the whole family sweeps the historic center.</p>
+
+  <!-- Running -->
+  <div class="run-box">
+    <h3>🏃 Sam's Early Morning Run — 6:00–7:30 AM</h3>
+    <div class="map-wrap" style="margin-bottom:14px;">
+      <div class="map-bar">RUNNING ROUTES — choose one <span>both ~6 miles · leave 6 AM · back before breakfast</span></div>
+      <div id="map-run" class="map-frame"></div>
+    </div>
+    <div class="run-grid">
+      <div>
+        <div class="run-label" style="color:var(--run-blue)">ROUTE 1 — Villa Borghese + Villa Ada (easier)</div>
+        Walk uphill 5 min → enter Borghese (flat gravel, shaded) → loop the park → extend north into Villa Ada for more wooded terrain. Zero navigation.
+        <div class="animal-tag" style="margin-top:6px">Sea Horse Fountain + Dolphin Fountain en route</div>
+      </div>
+      <div>
+        <div class="run-label" style="color:#0D47A1">ROUTE 2 — Tiber River Path (Lungotevere)</div>
+        Run ~1 mi down to Castel Sant'Angelo → join path below road level → flat, traffic-free → turn around near Trastevere for ~6 mi total.
+        <div class="animal-tag" style="margin-top:6px">Angel statues on Ponte Sant'Angelo bridge</div>
+      </div>
+    </div>
+    <div class="tip-box" style="margin-top:12px">Wear cushioned shoes — Roman cobblestones are brutal on flat racers.</div>
+  </div>
+
+  <!-- Friday family map -->
+  <div class="map-wrap">
+    <div class="map-bar">FRIDAY — PANTHEON → PIAZZA NAVONA → CARAVAGGIO <span>Family loop through the historic center</span></div>
+    <div id="map-fri" class="map-frame"></div>
+  </div>
+
+  <div class="stops-list">
+    <div class="stop-item">
+      <div class="stop-num">1</div>
+      <div>
+        <div class="stop-head"><span class="stop-time">9:00 AM</span><span class="stop-name">Pantheon</span><span class="stag paid">€5 · under 18 free</span></div>
+        <div class="stop-desc">Book tickets online the night before. The oculus beam moving across the floor genuinely stops kids mid-stride.</div>
+        <div class="animal-tag">Bernini's elephant with obelisk — Piazza della Minerva, just behind</div>
+        <div class="animal-tag">Dragons on the well in Santa Maria Sopra Minerva courtyard</div>
+        <div class="food-rec"><span style="font-size:14px">🍕</span><div><div class="food-rec-name">F1 · Pizza Zazà — thin Roman slices, price by weight</div><div class="food-rec-addr">Piazza S. Eustachio 49 · or Grano Street Food, Corso V. Emanuele II 292 (4.9★)</div></div></div>
+      </div>
+    </div>
+    <div class="stop-item">
+      <div class="stop-num">2</div>
+      <div>
+        <div class="stop-head"><span class="stop-time">12:30 PM</span><span class="stop-name">Piazza Navona</span><span class="stag free">FREE · always open</span></div>
+        <div class="stop-desc">Huge traffic-free baroque piazza. Kids run freely, street artists entertain, you watch Bernini fountains over lunch.</div>
+        <div class="animal-tag">Four Rivers Fountain (center): lions = Africa, horses = Europe</div>
+        <div class="animal-tag">Neptune Fountain (north end): seahorses</div>
+        <div class="animal-tag">Moor Fountain (south end): figure wrestling a dolphin + sea creatures</div>
+        <div class="food-rec"><span style="font-size:14px">🍕</span><div><div class="food-rec-name">Ai Tre Tartufi — right on the square, family friendly</div><div class="food-rec-addr">Piazza Navona 26-27</div></div></div>
+      </div>
+    </div>
+    <div class="stop-item">
+      <div class="stop-num">3</div>
+      <div>
+        <div class="stop-head"><span class="stop-time">2:30 PM</span><span class="stop-name">San Luigi dei Francesi</span><span class="stag free">FREE</span></div>
+        <div class="stop-desc">Two minutes from Navona. Three Caravaggio masterpieces. Coin slot illuminates the paintings — kids find this almost as exciting as the art itself.</div>
+        <div class="detail">Hours: 9:30 AM–12:45 PM, 2:30–6:30 PM · Closed Sunday morning</div>
+        <div class="food-rec"><span style="font-size:14px">🍦</span><div><div class="food-rec-name">F2 · Cremì Gelateria — best gelato of the trip</div><div class="food-rec-addr">Via S. Agnese in Agone 20 · Artisanal, cheap, generous samples</div></div></div>
+      </div>
+    </div>
+    <div class="stop-item">
+      <div class="stop-num food">F3</div>
+      <div>
+        <div class="stop-head"><span class="stop-time">~5:30 PM</span><span class="stop-name">Early Dinner</span><span class="stag food">BOOK AHEAD</span></div>
+        <div class="food-rec"><span style="font-size:14px">🍽️</span><div><div class="food-rec-name">F3 · Al Gallinaccio — truffle carbonara, warm staff, authentic</div><div class="food-rec-addr">Vicolo del Gallinaccio 6</div></div></div>
+        <div class="food-rec" style="margin-top:6px"><span style="font-size:14px">🍕</span><div><div class="food-rec-name">Alt · Pizzeria Romana Rione Ponte</div><div class="food-rec-addr">Via del Governo Vecchio 10 · Very family friendly</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════ SATURDAY ═══════════════════════ -->
+<div class="day-section">
+  <div class="day-label">Day Three · Saturday April 18</div>
+  <div class="day-title">Park Morning & Train</div>
+  <p class="day-subtitle">Slow start, let the kids run, then grab bags and head to Termini.</p>
+
+  <div class="map-wrap">
+    <div class="map-bar">SATURDAY — VILLA BORGHESE + OPTIONAL BASILICAS <span>Hotel → park → station</span></div>
+    <div id="map-sat" class="map-frame"></div>
+  </div>
+
+  <div class="stops-list">
+    <div class="stop-item">
+      <div class="stop-num">1</div>
+      <div>
+        <div class="stop-head"><span class="stop-time">9:00 AM</span><span class="stop-name">Villa Borghese Park</span><span class="stag free">FREE</span></div>
+        <div class="stop-desc">5-min walk uphill from hotel. Playground on Viale Goethe, pedal car rentals, small lake with temple on an island.</div>
+        <div class="animal-tag">Sea Horse Fountain — 4 seahorses with fish tails</div>
+        <div class="animal-tag">Dolphin Fountain — two dolphins tails-up</div>
+        <div class="animal-tag">Dragons and eagles carved at the entrance gates</div>
+        <div class="tip-box" style="margin-top:8px">Saturday before 10 AM is still calm. Get there early.</div>
+      </div>
+    </div>
+    <div class="stop-item">
+      <div class="stop-num opt">2?</div>
+      <div>
+        <div class="stop-head"><span class="stop-time">if time</span><span class="stop-name">Santa Maria degli Angeli</span><span class="stag free">FREE</span></div>
+        <div class="stop-desc">Only if your train is late morning. Michelangelo-designed interior built inside the ruins of the Baths of Diocletian — the ancient Roman brick walls are still exposed. 10-min walk toward Termini.</div>
+        <div class="detail">Alt: Santa Maria Maggiore (also free, also near Termini) — 5th-century mosaics</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- SORRENTO -->
+<div class="sorrento">
+  <div class="day-label" style="margin-bottom:6px">Day Trip from Naples</div>
+  <div class="day-title" style="font-size:26px; margin-bottom:4px">Sorrento — Leather Shopping</div>
+  <p class="day-subtitle" style="margin-bottom:0">Best place in Italy for quality leather goods.</p>
+  <div class="sorrento-grid">
+    <div>
+      <div style="font-weight:600;color:var(--rust);margin-bottom:8px;font-size:13px;">WHERE TO SHOP</div>
+      <div class="detail"><strong>Corso Italia</strong> — main shopping street through center</div>
+      <div class="detail" style="margin-top:6px"><strong>Via San Cesareo</strong> — side streets off Corso Italia. Best artisan workshops. Look for someone actually working leather inside.</div>
+    </div>
+    <div>
+      <div style="font-weight:600;color:var(--rust);margin-bottom:8px;font-size:13px;">WHAT TO LOOK FOR</div>
+      <div class="detail">Full-grain leather — should smell real, not plastic</div>
+      <div class="detail">Hand-stitched edges on belts and wallets</div>
+      <div class="detail">Solid, weighty buckle</div>
+      <div class="detail">Card slots finished cleanly inside — no raw edges</div>
+    </div>
+  </div>
+  <div class="tip-box" style="margin-top:16px">Don't buy from the first shop on the main drag. Compare 3–4 places. For multiple items, politely asking for a better price is fine.</div>
+</div>
+
+
+<!-- FOOD QUICK REF -->
+<div class="section-hr">FOOD QUICK REFERENCE</div>
+<div class="food-ref">
+  <div>
+    <div class="food-col-title">🍦 GELATO</div>
+    <div class="food-entry-name">Cremì ⭐</div><div class="food-entry-addr">Via S. Agnese 20 · Navona</div>
+    <div class="food-entry-name">Gelateria Valentino</div><div class="food-entry-addr">Via del Lavatore 96 · Trevi</div>
+    <div class="food-entry-name">Gelato in Trevi</div><div class="food-entry-addr">Via S. Vincenzo 31 · Trevi</div>
+  </div>
+  <div>
+    <div class="food-col-title">🍕 PIZZA AL TAGLIO</div>
+    <div class="food-entry-name">Grano Street Food ⭐</div><div class="food-entry-addr">Corso V. Emanuele II 292 · 4.9★</div>
+    <div class="food-entry-name">Pizza Zazà</div><div class="food-entry-addr">Piazza S. Eustachio 49 · Pantheon</div>
+    <div class="food-entry-name">Rione Ponte</div><div class="food-entry-addr">Via del Governo Vecchio 10</div>
+  </div>
+  <div>
+    <div class="food-col-title">🍽️ SIT-DOWN</div>
+    <div class="food-entry-name">Trattoria Della Stampa ⭐</div><div class="food-entry-addr">Via dei Maroniti 32 · Book ahead</div>
+    <div class="food-entry-name">Al Gallinaccio</div><div class="food-entry-addr">Vicolo del Gallinaccio 6</div>
+    <div class="food-entry-name">Pane e Salame</div><div class="food-entry-addr">Via S. Maria in Via 19 · casual</div>
+  </div>
+</div>
+
+<footer>ROME · APRIL 2025 · BUON VIAGGIO 🇮🇹</footer>
+</div>
+
+<script>
+// ── Shared marker factory ──────────────────────────────────
+function makeIcon(label, bg, size=28) {
+  return L.divIcon({
+    className: '',
+    html: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${bg};color:white;
+            display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;
+            font-size:${size<=24?9:11}px;font-weight:700;border:2px solid white;
+            box-shadow:0 2px 6px rgba(0,0,0,0.35)">${label}</div>`,
+    iconSize:[size,size], iconAnchor:[size/2,size/2], popupAnchor:[0,-(size/2+4)]
+  });
+}
+
+const RUST='#C4451A', FOOD='#8B1A1A', GREEN='#2E7D32', BLUE='#1565C0', INK='#1a1208', GRAY='#999';
+const tileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+const tileOpts = { attribution:'© OpenStreetMap', maxZoom:19 };
+
+// ── THURSDAY MAP ──────────────────────────────────────────
+const mapThu = L.map('map-thu').setView([41.9046, 12.4830], 15);
+L.tileLayer(tileUrl, tileOpts).addTo(mapThu);
+
+const thuStops = [
+  { latlng:[41.9083, 12.4881], label:'H', bg:INK, title:'Hotel — Relais Donna Lucrezia', desc:'Via Emilia 88 · Your base' },
+  { latlng:[41.9060, 12.4828], label:'1', bg:RUST, title:'Spanish Steps', desc:'Free · 135 steps · azaleas in April · Barcaccia Fountain at base' },
+  { latlng:[41.9009, 12.4833], label:'2', bg:RUST, title:'Trevi Fountain', desc:'Free · bring 1-cent coins for the boys · seahorses pulling Neptune\'s chariot 🐾' },
+  { latlng:[41.9015, 12.4849], label:'F1', bg:FOOD, title:'F1 · Gelateria Valentino', desc:'Best lemon gelato · Via del Lavatore 96' },
+  { latlng:[41.9022, 12.4847], label:'F2', bg:FOOD, title:'F2 · Trattoria Della Stampa', desc:'Early dinner · Via dei Maroniti 32 · book ahead' },
+];
+thuStops.forEach(s => {
+  L.marker(s.latlng, {icon:makeIcon(s.label,s.bg)}).addTo(mapThu)
+   .bindPopup(`<strong>${s.title}</strong><br><span style="font-size:12px;color:#666">${s.desc}</span>`);
+});
+// Walking route Thu
+L.polyline([[41.9083,12.4881],[41.9060,12.4828],[41.9009,12.4833]], {color:RUST,weight:3,dashArray:'8,5',opacity:0.8}).addTo(mapThu);
+
+
+// ── RUNNING ROUTES MAP ────────────────────────────────────
+const mapRun = L.map('map-run').setView([41.9150, 12.4900], 14);
+L.tileLayer(tileUrl, tileOpts).addTo(mapRun);
+
+// Hotel
+L.marker([41.9083,12.4881], {icon:makeIcon('H',INK)}).addTo(mapRun)
+ .bindPopup('<strong>Hotel — Start here</strong><br>Walk uphill 5 min to Borghese');
+
+// Route 1: Borghese → Ada
+L.polyline([
+  [41.9083,12.4881],
+  [41.9139,12.4854], // Borghese entrance
+  [41.9180,12.4920], // Through Borghese
+  [41.9220,12.4980], // Deeper into park
+  [41.9320,12.5025], // Villa Ada
+], {color:BLUE,weight:4,opacity:0.85}).addTo(mapRun);
+L.marker([41.9139,12.4854], {icon:makeIcon('R1',BLUE,24)}).addTo(mapRun)
+ .bindPopup('<strong>Route 1 — Villa Borghese</strong><br>Flat gravel paths, shaded · 🐾 Sea Horse & Dolphin Fountains');
+L.marker([41.9320,12.5025], {icon:makeIcon('R1',BLUE,24)}).addTo(mapRun)
+ .bindPopup('<strong>Villa Ada</strong><br>Wooded, wilder · turn around here or loop back');
+
+// Route 2: Hotel → Castel → Tiber path south
+L.polyline([
+  [41.9083,12.4881],
+  [41.9030,12.4740], // Toward Castel Sant'Angelo
+  [41.9005,12.4680], // Castel Sant'Angelo
+  [41.8960,12.4665], // Down Tiber south
+  [41.8900,12.4660], // Trastevere area
+], {color:'#0D47A1',weight:4,opacity:0.85,dashArray:'10,4'}).addTo(mapRun);
+L.marker([41.9005,12.4680], {icon:makeIcon('R2','#0D47A1',24)}).addTo(mapRun)
+ .bindPopup('<strong>Route 2 — Castel Sant\'Angelo</strong><br>Join Lungotevere path here · flat & traffic-free · 🐾 angel statues on bridge');
+L.marker([41.8900,12.4660], {icon:makeIcon('↩','#0D47A1',24)}).addTo(mapRun)
+ .bindPopup('<strong>Turnaround point</strong><br>Near Trastevere · ~3 mi out = ~6 mi total');
+
+// Legend on map
+const runLegend = L.control({position:'bottomright'});
+runLegend.onAdd = () => {
+  const d = L.DomUtil.create('div');
+  d.style.cssText='background:white;padding:8px 12px;border-radius:6px;font-size:11px;font-family:monospace;box-shadow:0 2px 6px rgba(0,0,0,0.2)';
+  d.innerHTML=`<div style="color:${BLUE};font-weight:700">── Route 1: Parks</div><div style="color:#0D47A1;font-weight:700">╌╌ Route 2: Tiber</div>`;
+  return d;
+};
+runLegend.addTo(mapRun);
+
+
+// ── FRIDAY MAP ────────────────────────────────────────────
+const mapFri = L.map('map-fri').setView([41.8990, 12.4750], 15);
+L.tileLayer(tileUrl, tileOpts).addTo(mapFri);
+
+const friStops = [
+  { latlng:[41.8986,12.4769], label:'1', bg:RUST, title:'1 · Pantheon', desc:'€5 adults · under 18 free · book online · oculus beam · 🐾 Bernini elephant behind in Piazza Minerva · 🐾 dragons on well in S. Maria Sopra Minerva' },
+  { latlng:[41.8984,12.4754], label:'F1', bg:FOOD, title:'F1 · Pizza Zazà', desc:'Piazza S. Eustachio 49 · thin Roman slices · price by weight' },
+  { latlng:[41.8992,12.4731], label:'2', bg:RUST, title:'2 · Piazza Navona', desc:'FREE · 🐾 Four Rivers: lions & horses · 🐾 Neptune: seahorses · 🐾 Moor: dolphin wrestler · kids can run freely' },
+  { latlng:[41.8996,12.4747], label:'3', bg:RUST, title:'3 · San Luigi dei Francesi', desc:'FREE · Three Caravaggios · coin slot illuminates paintings · kids love it' },
+  { latlng:[41.8993,12.4725], label:'F2', bg:FOOD, title:'F2 · Cremì Gelateria', desc:'Via S. Agnese in Agone 20 · best gelato of the trip' },
+  { latlng:[41.9023,12.4857], label:'F3', bg:FOOD, title:'F3 · Al Gallinaccio', desc:'Vicolo del Gallinaccio 6 · truffle carbonara · book ahead' },
+];
+friStops.forEach(s => {
+  L.marker(s.latlng, {icon:makeIcon(s.label,s.bg)}).addTo(mapFri)
+   .bindPopup(`<strong>${s.title}</strong><br><span style="font-size:12px;color:#666">${s.desc}</span>`);
+});
+// Walking route Fri
+L.polyline([
+  [41.8986,12.4769], // Pantheon
+  [41.8992,12.4731], // Navona
+  [41.8996,12.4747], // San Luigi
+], {color:RUST,weight:3,dashArray:'8,5',opacity:0.8}).addTo(mapFri);
+
+
+// ── SATURDAY MAP ──────────────────────────────────────────
+const mapSat = L.map('map-sat').setView([41.9100, 12.4900], 14);
+L.tileLayer(tileUrl, tileOpts).addTo(mapSat);
+
+L.marker([41.9083,12.4881], {icon:makeIcon('H',INK)}).addTo(mapSat)
+ .bindPopup('<strong>Hotel — Relais Donna Lucrezia</strong>');
+L.marker([41.9139,12.4854], {icon:makeIcon('1',RUST)}).addTo(mapSat)
+ .bindPopup('<strong>1 · Villa Borghese</strong><br>FREE · Playground on Viale Goethe · pedal cars · lake<br>🐾 Sea Horse Fountain · Dolphin Fountain · gate eagles & dragons');
+L.marker([41.9032,12.4970], {icon:makeIcon('2?',GRAY)}).addTo(mapSat)
+ .bindPopup('<strong>2? · Santa Maria degli Angeli</strong><br>FREE · optional if train is late · Michelangelo interior in Baths of Diocletian');
+L.marker([41.8976,12.4984], {icon:makeIcon('2?',GRAY,24)}).addTo(mapSat)
+ .bindPopup('<strong>Alt · Santa Maria Maggiore</strong><br>FREE · 5th-century mosaics · near Termini');
+L.marker([41.9007,12.5007], {icon:makeIcon('🚂',INK,30)}).addTo(mapSat)
+ .bindPopup('<strong>Roma Termini</strong><br>Your train to Naples departs here');
+// Route: hotel → borghese
+L.polyline([[41.9083,12.4881],[41.9139,12.4854]], {color:RUST,weight:3,dashArray:'8,5',opacity:0.8}).addTo(mapSat);
+// Optional route toward station
+L.polyline([[41.9083,12.4881],[41.9032,12.4970],[41.9007,12.5007]], {color:GRAY,weight:2,dashArray:'5,5',opacity:0.5}).addTo(mapSat);
+
+</script>
+</body>
+</html>
